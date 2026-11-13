@@ -1,0 +1,30 @@
+# Environnement
+.env
+.env.*
+!.env.example
+
+# Dépendances
+node_modules/
+vendor/
+
+# Builds
+frontend/dist/
+backend/public/build/
+
+# Laravel
+backend/storage/*.key
+backend/storage/app/public/settings/*
+backend/bootstrap/cache/*.php
+backend/storage/logs/*.log
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+
+# Système
+.DS_Store
+Thumbs.db
+*.log
+
+# IDE
+.idea/
+.vscode/
