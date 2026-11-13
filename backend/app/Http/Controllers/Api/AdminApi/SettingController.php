@@ -35,26 +35,48 @@ class SettingController extends Controller
         $settings = StoreSetting::orderBy('group')->orderBy('key')->get();
 
         return response()->json([
-            'data' => $settings->map(fn ($s) => [
-                'key' => $s->key,
-                'value' => $s->key === 'logo' || $s->key === 'hero_image'
-                    ? ($s->value && !str_starts_with($s->value, 'http') ? asset('storage/' . $s->value) : $s->value)
-                    : $s->value,
-                'group' => $s->group,
-            ]),
+            'data' => $settings->map(function ($s) {
+                $value = $s->value;
+
+                if (in_array($s->key, ['logo', 'hero_image'], true) && $value && !str_starts_with($value, 'http')) {
+                    $value = asset('storage/' . $value);
+                }
+
+                // Diaporama : expose l'image en URL pour l'aperçu + le chemin brut pour la sauvegarde
+                if ($s->key === 'hero_slides' && $value) {
+                    $slides = json_decode($value, true) ?: [];
+                    $value = json_encode(array_map(fn ($sl) => [
+                        'title' => $sl['title'] ?? '',
+                        'subtitle' => $sl['subtitle'] ?? '',
+                        'path' => $sl['image'] ?? null,
+                        'image' => !empty($sl['image']) && !str_starts_with($sl['image'], 'http')
+                            ? asset('storage/' . $sl['image'])
+                            : ($sl['image'] ?? null),
+                    ], $slides));
+                }
+
+                return [
+                    'key' => $s->key,
+                    'value' => $value,
+                    'group' => $s->group,
+                ];
+            }),
         ]);
     }
 
     public function update(Request $request, ImageService $images)
     {
         $data = $request->validate([
-            'settings' => ['required', 'array'],
+            'settings' => ['nullable', 'array'],
             'settings.*' => ['nullable', 'string', 'max:5000'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
             'hero_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'slides' => ['nullable', 'string', 'max:20000'],
+            'slide_files' => ['nullable', 'array', 'max:8'],
+            'slide_files.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
-        foreach ($data['settings'] as $key => $value) {
+        foreach ($data['settings'] ?? [] as $key => $value) {
             if (!in_array($key, self::ALLOWED_KEYS, true)) {
                 continue;
             }
@@ -76,6 +98,40 @@ class SettingController extends Controller
                 StoreSetting::updateOrCreate(
                     ['key' => $fileKey],
                     ['value' => $path, 'group' => 'general']
+                );
+            }
+        }
+
+        // Diaporama hero : slides JSON + fichiers associés (slide_files[index])
+        if ($request->filled('slides')) {
+            $decoded = json_decode($request->input('slides'), true);
+            if (is_array($decoded)) {
+                $slideFiles = $request->file('slide_files') ?: [];
+                $clean = [];
+
+                foreach (array_slice($decoded, 0, 8) as $slide) {
+                    $image = $slide['image'] ?? null;
+
+                    // Nouveau fichier uploadé pour cette slide
+                    if (!empty($slide['new_image']) && isset($slideFiles[$slide['new_image']])) {
+                        $image = $images->store($slideFiles[$slide['new_image']], 'settings/slides');
+                    }
+
+                    // Sécurité : chemin local valide ou URL http(s) uniquement
+                    if ($image && !str_starts_with($image, 'http') && (str_contains($image, '..') || str_starts_with($image, '/'))) {
+                        $image = null;
+                    }
+
+                    $clean[] = [
+                        'title' => mb_substr((string) ($slide['title'] ?? ''), 0, 200),
+                        'subtitle' => mb_substr((string) ($slide['subtitle'] ?? ''), 0, 300),
+                        'image' => $image,
+                    ];
+                }
+
+                StoreSetting::updateOrCreate(
+                    ['key' => 'hero_slides'],
+                    ['value' => json_encode($clean), 'group' => 'general']
                 );
             }
         }

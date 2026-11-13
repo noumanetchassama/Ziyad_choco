@@ -1,0 +1,6 @@
+ Champ | Valeur |
+| --- | --- |
+| Email | admin@ziyadchoco.tg |
+| Mot de passe | Ziyad@2026 |
+http://localhost:5174/admin/connexion
+http://localhost:5174

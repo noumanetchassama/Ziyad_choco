@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
 
 class CategorySeeder extends Seeder
 {
@@ -40,12 +41,21 @@ class CategorySeeder extends Seeder
             ['Autres articles de mode', 'autres-articles', 'Nouveautés et pièces uniques.'],
         ];
 
+        $demoDir = storage_path('app/public/demo');
+
         foreach ($categories as $i => [$name, $slug, $description]) {
+            $image = null;
+            $files = File::files("$demoDir/$slug");
+            if ($files) {
+                $image = 'demo/' . $slug . '/' . $files[0]->getFilename();
+            }
+
             Category::updateOrCreate(
                 ['slug' => $slug],
                 [
                     'name' => $name,
                     'description' => $description,
+                    'image' => $image,
                     'is_active' => true,
                     'sort_order' => $i,
                 ]

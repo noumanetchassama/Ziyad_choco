@@ -15,6 +15,11 @@ class SettingSeeder extends Seeder
             ['store_description', 'Boutique de mode, accessoires et pagnes au Togo. Élégance, qualité et style à portée de main.', 'general'],
             ['logo', null, 'general'],
             ['hero_image', 'demo/hero.jpg', 'general'],
+            ['hero_slides', json_encode([
+                ['title' => 'L\'élégance africaine, à portée de main', 'subtitle' => 'Pagnes wax & bazin, sacs, voiles et bijoux sélectionnés avec soin.', 'image' => 'demo/hero.jpg'],
+                ['title' => 'Nouveautés chaque semaine', 'subtitle' => 'Découvrez les dernières pièces arrivées à la boutique.', 'image' => 'demo/autres-articles/img-1.jpg'],
+                ['title' => 'Commandez en un message', 'subtitle' => 'Simple et rapide : écrivez-nous sur WhatsApp.', 'image' => 'demo/sacs-a-main/img-1.jpg'],
+            ]), 'general'],
 
             // Contact — ⚠️ valeurs temporaires, à remplacer par les vraies coordonnées
             ['whatsapp_number', '22890000000', 'contact'],
