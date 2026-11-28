@@ -6,11 +6,14 @@ class UpdateProductRequest extends StoreProductRequest
 {
     public function rules(): array
     {
-        return collect(parent::rules())
-            ->map(fn ($rules) => array_map(
-                fn ($rule) => $rule === 'required' ? 'sometimes|required' : $rule,
-                $rules
-            ))
-            ->all();
+        $rules = parent::rules();
+
+        foreach ($rules as $field => $fieldRules) {
+            if (in_array('required', $fieldRules, true)) {
+                array_unshift($rules[$field], 'sometimes');
+            }
+        }
+
+        return $rules;
     }
 }

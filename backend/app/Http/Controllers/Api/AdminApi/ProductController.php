@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\AdminApi;
 
+use Illuminate\Validation\Rule;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreImagesRequest;
 use App\Http\Requests\StoreProductRequest;
@@ -64,12 +65,18 @@ class ProductController extends Controller
     {
         DB::transaction(function () use ($product) {
             foreach ($product->images as $image) {
-                $this->images->delete($image->path);
+                $this->images->delete(
+                    $image->public_id,
+                    $image->path
+                );
             }
+
             $product->delete();
         });
 
-        return response()->json(['message' => 'Produit supprimé avec succès.']);
+        return response()->json([
+            'message' => 'Produit supprimé avec succès.'
+        ]);
     }
 
     public function publish(Request $request, Product $product)
@@ -86,57 +93,108 @@ class ProductController extends Controller
         return new ProductResource($product->load(['category', 'images'])->loadCount('images'));
     }
 
+
     public function addImages(StoreImagesRequest $request, Product $product)
     {
         $hasImages = $product->images()->exists();
 
         foreach ($request->file('images') as $i => $file) {
-            $path = $this->images->store($file, "products/{$product->id}");
+            $uploaded = $this->images->store(
+                $file,
+                "products/{$product->id}"
+            );
 
             $product->images()->create([
-                'path' => $path,
+                'path' => $uploaded['url'],
+                'public_id' => $uploaded['public_id'],
                 'is_primary' => $request->boolean('set_primary') && !$hasImages && $i === 0,
-                'sort_order' => $product->images()->max('sort_order') + 1 + $i,
+                'sort_order' => $product->images()->max('sort_order') + 1,
             ]);
         }
 
         return new ProductDetailResource($product->fresh(['category', 'images']));
     }
 
+    
+    
     public function deleteImage(Product $product, int $imageId)
     {
-        $image = $product->images()->findOrFail($imageId);
-        $wasPrimary = $image->is_primary;
+    $image = $product->images()->findOrFail($imageId);
+    $wasPrimary = $image->is_primary;
 
-        $this->images->delete($image->path);
+    DB::transaction(function () use ($product, $image, $wasPrimary) {
         $image->delete();
 
         if ($wasPrimary) {
-            $product->images()->orderBy('sort_order')->first()?->update(['is_primary' => true]);
-        }
+            $product->images()->update([
+                'is_primary' => false,
+            ]);
 
-        return new ProductDetailResource($product->fresh(['category', 'images']));
+            $nextImage = $product->images()
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->first();
+
+            $nextImage?->update([
+                'is_primary' => true,
+            ]);
+        }
+    });
+
+    $this->images->delete(
+        $image->public_id,
+        $image->path
+    );
+
+    return new ProductDetailResource(
+        $product->fresh(['category', 'images'])
+    );
     }
+
 
     public function setPrimaryImage(Product $product, int $imageId)
     {
-        $product->images()->update(['is_primary' => false]);
-        $product->images()->findOrFail($imageId)->update(['is_primary' => true]);
+    // Vérifier d'abord que l'image appartient au produit
+    $image = $product->images()->findOrFail($imageId);
 
-        return new ProductDetailResource($product->fresh(['category', 'images']));
+    // Retirer le statut principal aux autres images
+    $product->images()->update([
+        'is_primary' => false,
+    ]);
+
+    // Définir la nouvelle image principale
+    $image->update([
+        'is_primary' => true,
+    ]);
+
+    return new ProductDetailResource(
+        $product->fresh(['category', 'images'])
+    );
     }
 
     public function reorderImages(Request $request, Product $product)
+
     {
-        $data = $request->validate([
-            'order' => ['required', 'array'],
-            'order.*' => ['integer', 'exists:product_images,id'],
-        ]);
+    $data = $request->validate([
+        'order' => ['required', 'array'],
+        'order.*' => [
+            'required',
+            'integer',
+            'distinct',
+            Rule::exists('product_images', 'id')
+                ->where(fn ($query) => $query->where('product_id', $product->id)),
+        ],
+    ]);
 
-        foreach ($data['order'] as $i => $imageId) {
-            $product->images()->where('id', $imageId)->update(['sort_order' => $i]);
-        }
-
-        return new ProductDetailResource($product->fresh(['category', 'images']));
+    foreach ($data['order'] as $i => $imageId) {
+        $product->images()
+            ->where('id', $imageId)
+            ->update(['sort_order' => $i]);
     }
+
+    return new ProductDetailResource(
+        $product->fresh(['category', 'images'])
+    );
+    }
+
 }

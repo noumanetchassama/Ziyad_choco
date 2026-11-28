@@ -2,29 +2,50 @@
 
 namespace App\Services;
 
+use Cloudinary\Cloudinary;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class ImageService
 {
-    /**
-     * Stocke un fichier image uploadé et retourne son chemin relatif.
-     */
-    public function store(UploadedFile $file, string $directory): string
-    {
-        $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+    protected Cloudinary $cloudinary;
 
-        return $file->storeAs($directory, $filename, 'public');
+    public function __construct()
+    {
+        $this->cloudinary = new Cloudinary();
     }
 
     /**
-     * Supprime un fichier image du disque public s'il s'agit d'un chemin local.
+     * Envoie une image sur Cloudinary.
      */
-    public function delete(?string $path): void
+    public function store(UploadedFile $file, string $directory): array
     {
-        if ($path && !str_starts_with($path, 'http')) {
-            Storage::disk('public')->delete($path);
+        $result = $this->cloudinary->uploadApi()->upload(
+            $file->getRealPath(),
+            [
+                'folder' => 'ziyad_choco/' . $directory,
+                'resource_type' => 'image',
+            ]
+        );
+
+        return [
+            'url' => $result['secure_url'],
+            'public_id' => $result['public_id'],
+        ];
+    }
+
+    /**
+     * Supprime une image Cloudinary ou une ancienne image locale.
+     */
+    public function delete(?string $publicId, ?string $legacyPath = null): void
+    {
+        if ($publicId) {
+            $this->cloudinary->uploadApi()->destroy($publicId);
+            return;
+        }
+
+        if ($legacyPath && !str_starts_with($legacyPath, 'http')) {
+            Storage::disk('public')->delete($legacyPath);
         }
     }
 }

@@ -29,7 +29,13 @@ class CategoryController extends Controller
         $data = $request->safe()->except(['image', 'remove_image']);
 
         if ($request->hasFile('image')) {
-            $data['image'] = $this->images->store($request->file('image'), 'categories');
+            $uploaded = $this->images->store(
+                $request->file('image'),
+                'categories'
+            );
+
+            $data['image'] = $uploaded['url'];
+            $data['image_public_id'] = $uploaded['public_id'];
         }
 
         $category = Category::create($data);
@@ -49,11 +55,28 @@ class CategoryController extends Controller
         $data = $request->safe()->except(['image', 'remove_image']);
 
         if ($request->hasFile('image')) {
-            $this->images->delete($category->image);
-            $data['image'] = $this->images->store($request->file('image'), 'categories');
+            $uploaded = $this->images->store(
+                $request->file('image'),
+                'categories'
+            );
+
+            $this->images->delete(
+                $category->image_public_id,
+                $category->image
+            );
+
+            $data['image'] = $uploaded['url'];
+            $data['image_public_id'] = $uploaded['public_id'];
+
         } elseif ($request->boolean('remove_image')) {
-            $this->images->delete($category->image);
+
+            $this->images->delete(
+                $category->image_public_id,
+                $category->image
+            );
+
             $data['image'] = null;
+            $data['image_public_id'] = null;
         }
 
         $category->update($data);
@@ -79,7 +102,11 @@ class CategoryController extends Controller
             $category->products()->update(['category_id' => $reassignTo]);
         }
 
-        $this->images->delete($category->image);
+        $this->images->delete(
+            $category->image_public_id,
+            $category->image
+        );
+
         $category->delete();
 
         return response()->json(['message' => 'Catégorie supprimée avec succès.']);
