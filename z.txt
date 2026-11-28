@@ -3,4 +3,34 @@
 | Email | admin@ziyadchoco.tg |
 | Mot de passe | Ziyad@2026 |
 http://localhost:5174/admin/connexion
-http://localhost:5174
+
+
+
+http://lLENOVO@DESKTOP-5S1KOGU MINGW64 ~/OneDrive/Desktop/Ziyad_Choco/backend (main)
+$ composer require cloudinary/cloudinary_php
+You are running Composer with SSL/TLS protection disabled.
+Warning: Accessing repo.packagist.org over http which is an insecure protocol.
+./composer.json has been updated
+Running composer update cloudinary/cloudinary_php
+Loading composer repositories with package information
+Warning: Accessing repo.packagist.org over http which is an insecure protocol.
+Updating dependencies
+Lock file operations: 2 installs, 0 updates, 0 removals
+  - Locking cloudinary/cloudinary_php (3.3.0)
+  - Locking cloudinary/transformation-builder-sdk (2.1.5)
+Writing lock file
+Installing dependencies from lock file (including require-dev)
+Nothing to install, update or remove
+Generating optimized autoload files
+> Illuminate\Foundation\ComposerScripts::postAutoloadDump
+> @php artisan package:discover --ansi
+
+In PackageManifest.php line 179:
+
+  The C:\Users\LENOVO\OneDrive\Desktop\Ziyad_Choco\backend\bootstrap\cache directory must be pres
+  ent and writable.
+
+
+Script @php artisan package:discover --ansi handling the post-autoload-dump event returned with erro
+r code 1
+ocalhost:5174

@@ -7,6 +7,8 @@ const DURATION = 6000
 /**
  * Diaporama hero : images en fond (zoom léger), texte par slide,
  * flèches + indicateurs, défilement automatique.
+ * Mobile : photo entière visible (object-contain) sur fond flouté.
+ * Desktop : rendu plein écran (object-cover).
  */
 export default function HeroSlider({ slides = [], whatsapp }) {
   const [index, setIndex] = useState(0)
@@ -40,50 +42,64 @@ export default function HeroSlider({ slides = [], whatsapp }) {
           key={i}
           className={`absolute inset-0 transition-opacity duration-1000 ${i === index ? 'opacity-100' : 'opacity-0'}`}
         >
+          {/* Fond flouté mobile : remplit les bandes de object-contain */}
+          <img
+            src={slide.image}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl sm:hidden"
+          />
           <img
             src={slide.image}
             alt={slide.title || ''}
-            className={`h-full w-full object-cover ${i === index ? 'animate-kenburns' : ''}`}
+            loading={i === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchPriority={i === 0 ? 'high' : 'auto'}
+            className={`absolute inset-0 h-full w-full object-contain object-center sm:object-cover ${i === index ? 'animate-kenburns' : ''}`}
           />
           <div className="absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/40 to-ink/10" />
         </div>
       ))}
 
       {/* Contenu */}
-      <div className="relative mx-auto flex h-full max-w-7xl flex-col items-start justify-center px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto h-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {slides.map((slide, i) => (
           <div
             key={i}
-            className={`absolute max-w-2xl transition-all duration-700 ${
+            className={`absolute inset-0 flex items-center transition-all duration-700 ${
               i === index ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0 pointer-events-none'
             }`}
           >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-gold">
-              Ziyad_Choco Shop — Togo
-            </p>
-            <h1 className="font-display text-4xl font-semibold leading-tight text-cream sm:text-5xl lg:text-6xl">
-              {slide.title || "L'élégance africaine, à portée de main"}
-            </h1>
-            <p className="mt-4 max-w-xl text-base text-cream/80 sm:text-lg">
-              {slide.subtitle || "Pagnes wax & bazin, sacs, voiles, bijoux et accessoires. Commandez en quelques clics via WhatsApp."}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link
-                to="/boutique"
-                className="inline-flex items-center gap-2 rounded-full bg-gold px-7 py-3 text-sm font-semibold text-ink transition-colors hover:bg-cream"
-              >
-                Découvrir la boutique <ArrowRight size={16} />
-              </Link>
-              {whatsapp && (
-                <a
-                  href={`https://wa.me/${String(whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent('Bonjour Ziyad_Choco Shop !')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-cream/40 px-7 py-3 text-sm font-semibold text-cream transition-colors hover:bg-cream/10"
+            <div className="w-full max-w-2xl">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-gold">
+                Ziyad_Choco Shop — Togo
+              </p>
+              <h1 className="font-display text-4xl font-semibold leading-tight text-cream sm:text-5xl lg:text-6xl">
+                {slide.title || "L'élégance africaine, à portée de main"}
+              </h1>
+              <p className="mt-4 max-w-xl text-base text-cream/80 sm:text-lg">
+                {slide.subtitle || "Pagnes wax & bazin, sacs, voiles, bijoux et accessoires. Commandez en quelques clics via WhatsApp."}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-4">
+                <Link
+                  to="/boutique"
+                  className="inline-flex items-center gap-2 rounded-full bg-gold px-7 py-3 text-sm font-semibold text-ink transition-colors hover:bg-cream"
                 >
-                  <MessageCircle size={16} /> Commander sur WhatsApp
-                </a>
-              )}
+                  Découvrir la boutique <ArrowRight size={16} />
+                </Link>
+                {whatsapp && (
+                  <a
+                    href={`https://wa.me/${String(whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent('Bonjour Ziyad_Choco Shop !')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-cream/40 px-7 py-3 text-sm font-semibold text-cream transition-colors hover:bg-cream/10"
+                  >
+                    <MessageCircle size={16} /> Commander sur WhatsApp
+                  </a>
+                )}
+              </div>
             </div>
           </div>
         ))}

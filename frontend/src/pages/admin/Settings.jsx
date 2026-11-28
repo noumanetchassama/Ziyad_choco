@@ -9,7 +9,6 @@ const FIELDS = [
     { key: 'store_name', label: 'Nom de la boutique', type: 'text' },
     { key: 'store_description', label: 'Description courte', type: 'textarea' },
     { key: 'logo', label: 'Logo', type: 'image', accept: 'image/jpeg,image/png,image/webp,image/svg+xml' },
-    { key: 'hero_image', label: "Image de la bannière d'accueil", type: 'image', accept: 'image/jpeg,image/png,image/webp' },
   ]},
   { section: 'Contact', fields: [
     { key: 'whatsapp_number', label: 'Numéro WhatsApp (format international, ex : 22890000000)', type: 'text' },
@@ -41,31 +40,35 @@ export default function Settings() {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState({ type: '', text: '' })
 
-  useEffect(() => {
-    adminGetSettings()
-      .then((r) => {
-        const obj = {}
-        ;(r.data || []).forEach((s) => { obj[s.key] = s.value })
-        setValues(obj)
-
-        // Diaporama hero : JSON → état éditable
-        try {
-          const raw = obj.hero_slides ? JSON.parse(obj.hero_slides) : []
-          setSlides(
-            (Array.isArray(raw) ? raw : []).map((s) => ({
-              title: s.title || '',
-              subtitle: s.subtitle || '',
-              image: s.path || null,
-              preview: s.image || null,
-              file: null,
-            }))
-          )
-        } catch {
-          setSlides([])
-        }
+ useEffect(() => {
+  adminGetSettings()
+    .then((r) => {
+      const obj = {}
+      ;(r.data || []).forEach((s) => {
+        obj[s.key] = s.value
       })
-      .catch(() => {})
-      .finally(() => setLoading(false))
+      setValues(obj)
+
+      // Diaporama hero : JSON vers état éditable
+      try {
+        const raw = obj.hero_slides ? JSON.parse(obj.hero_slides) : []
+
+        setSlides(
+        (Array.isArray(raw) ? raw : []).map((s) => ({
+          title: s.title || '',
+          subtitle: s.subtitle || '',
+          image: s.image || s.path || null,
+          preview: s.image || s.path || null,
+          public_id: s.public_id ?? null,
+          file: null,
+        }))
+      )
+      } catch {
+        setSlides([])
+      }
+    })
+    .catch(() => {})
+    .finally(() => setLoading(false))
   }, [])
 
   const setValue = (key, value) => setValues((v) => ({ ...v, [key]: value }))
@@ -77,8 +80,18 @@ export default function Settings() {
 
   const setSlideFile = (i, file) => {
     if (!file) return
-    updateSlide(i, 'file', file)
-    updateSlide(i, 'preview', URL.createObjectURL(file))
+    if (file.size > 10 * 1024 * 1024) {
+      setMessage({ type: 'error', text: 'Photo trop lourde (max 10 Mo) : ' + file.name })
+      return
+    }
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setMessage({ type: 'error', text: 'Format non supporte (JPG, PNG ou WebP) : ' + file.name })
+      return
+    }
+  updateSlide(i, 'file', file)
+  updateSlide(i, 'preview', URL.createObjectURL(file))
+  updateSlide(i, 'public_id', null)
   }
 
   const moveSlide = (i, dir) => {
@@ -93,13 +106,27 @@ export default function Settings() {
 
   const removeSlide = (i) => setSlides((s) => s.filter((_, idx) => idx !== i))
   const addSlide = () =>
-    setSlides((s) => [...s, { title: '', subtitle: '', image: null, preview: null, file: null }])
-
+  setSlides((s) => [
+    ...s,
+    {
+      title: '',
+      subtitle: '',
+      image: null,
+      preview: null,
+      public_id: null,
+      file: null,
+    },
+  ])
   const buildSlidesPayload = () => {
     const valid = slides.filter((s) => s.image || s.file || s.preview)
     const slideFiles = []
     const payload = valid.map((s) => {
-      const entry = { title: s.title, subtitle: s.subtitle, image: s.file ? null : s.image }
+          const entry = {
+        title: s.title,
+        subtitle: s.subtitle,
+        image: s.file ? null : s.image,
+        public_id: s.file ? null : (s.public_id ?? null),
+      }
       if (s.file) {
         entry.new_image = slideFiles.length
         slideFiles.push(s.file)
@@ -124,7 +151,12 @@ export default function Settings() {
       // Recharger les settings publics du site
       window.location.reload()
     } catch (err) {
-      setMessage({ type: 'error', text: err.response?.data?.message || 'Erreur lors de l\'enregistrement.' })
+      const errs = err.response?.data?.errors
+      const detail = errs ? Object.values(errs).flat().join(' ') : null
+      setMessage({
+        type: 'error',
+        text: detail || err.response?.data?.message || 'Erreur lors de l\'enregistrement.',
+      })
     } finally {
       setSaving(false)
     }
@@ -198,9 +230,31 @@ export default function Settings() {
             </button>
           </div>
           <p className="mb-5 text-sm text-ink/50">
-            Images du carrousel en page d'accueil (max 8). Laissez vide pour utiliser la seule « Image de la bannière ».
-            Le défilement est automatique toutes les 6 secondes.
+            La bannière ci-dessous est toujours affichée en 1re diapositive ; les diapositive ajoutées ici s'enchaînent après.
+            Photos JPG/PNG/WebP jusqu'à 10 Mo, défilement automatique toutes les 6 secondes.
           </p>
+
+          {/* Bannière principale : 1re diapositive du carrousel */}
+          <div className="mb-5 flex items-center gap-4 rounded-xl border border-beige/40 bg-cream/30 p-4">
+            {(values.hero_image || files.hero_image) && (
+              <img
+                src={files.hero_image ? URL.createObjectURL(files.hero_image) : values.hero_image}
+                alt="Bannière d'accueil"
+                className="h-16 w-28 shrink-0 rounded-lg border border-beige/40 object-cover"
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <label className="mb-1.5 block text-sm font-medium text-ink/70">
+                Bannière d'accueil — 1re diapositive
+              </label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => setFile('hero_image', e.target.files?.[0] || null)}
+                className="w-full rounded-xl border border-beige/60 bg-cream/40 px-4 py-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-cocoa file:px-4 file:py-1.5 file:text-xs file:font-medium file:text-cream"
+              />
+            </div>
+          </div>
 
           {slides.length === 0 ? (
             <p className="rounded-xl bg-sand/50 px-4 py-6 text-center text-sm text-ink/50">
@@ -211,7 +265,7 @@ export default function Settings() {
               {slides.map((slide, i) => (
                 <div key={i} className="flex flex-col gap-4 rounded-xl border border-beige/40 p-4 sm:flex-row">
                   {/* Aperçu + actions */}
-                  <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-sand sm:w-44">
+                  <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-sand sm:aspect-auto sm:h-28 sm:w-44">
                     {slide.preview ? (
                       <img src={slide.preview} alt="" className="h-full w-full object-cover" />
                     ) : (
@@ -252,7 +306,7 @@ export default function Settings() {
                         />
                       </label>
                       {slide.file && <span className="text-xs text-gold">{slide.file.name}</span>}
-                      {!slide.image && !slide.file && (
+                      {!slide.image && !slide.file && !slide.preview && (
                         <span className="text-xs text-red-600">Photo requise pour afficher cette diapositive.</span>
                       )}
                     </div>

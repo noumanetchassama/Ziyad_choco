@@ -25,35 +25,47 @@ export default function Home() {
   const [recent, setRecent] = useState([])
   const [popular, setPopular] = useState([])
   const [promos, setPromos] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [loadingCategories, setLoadingCategories] = useState(true)
+  const [loadingRecent, setLoadingRecent] = useState(true)
+  const [loadingPopular, setLoadingPopular] = useState(true)
+  const [loadingPromos, setLoadingPromos] = useState(true)
 
   const storeName = get('store_name', 'Ziyad_Choco Shop')
   const whatsapp = get('whatsapp_number')
 
-  // Diaporama hero : slides configurées dans l'admin, sinon image hero unique
+  // Diaporama hero : l'image « bannière » (hero_image) ouvre le carrousel,
+  // suivie des slides configurées dans l'admin (sans doublon si identiques).
   const heroSlides = (() => {
     const raw = get('hero_slides', [])
-    const slides = Array.isArray(raw) ? raw.filter((s) => s?.image) : []
-    if (slides.length > 0) return slides
+    const slides = (Array.isArray(raw) ? raw : []).filter((s) => s?.image)
     const heroImage = get('hero_image')
-    return heroImage ? [{ image: heroImage }] : []
+    const merged = []
+    if (heroImage && !slides.some((s) => s.image === heroImage)) {
+      merged.push({ image: heroImage, title: '', subtitle: '' })
+    }
+    return [...merged, ...slides]
   })()
 
   useEffect(() => {
-    Promise.all([
-      getCategories(),
-      getProducts({ per_page: 8 }),
-      getFeaturedProducts('popular'),
-      getPromotions(),
-    ])
-      .then(([cats, products, featured, promotions]) => {
-        setCategories((cats.data || []).slice(0, 6))
-        setRecent(products.data || [])
-        setPopular(featured.data || [])
-        setPromos(promotions.data || [])
-      })
+    getCategories()
+      .then((cats) => setCategories((cats.data || []).slice(0, 6)))
       .catch(() => {})
-      .finally(() => setLoading(false))
+      .finally(() => setLoadingCategories(false))
+
+    getProducts({ per_page: 8 })
+      .then((products) => setRecent(products.data || []))
+      .catch(() => {})
+      .finally(() => setLoadingRecent(false))
+
+    getFeaturedProducts('popular')
+      .then((featured) => setPopular(featured.data || []))
+      .catch(() => {})
+      .finally(() => setLoadingPopular(false))
+
+    getPromotions()
+      .then((promotions) => setPromos(promotions.data || []))
+      .catch(() => {})
+      .finally(() => setLoadingPromos(false))
   }, [])
 
   return (
@@ -91,7 +103,7 @@ export default function Home() {
           title="Explorez nos catégories"
           subtitle="De la pagne wax aux bijoux fins, trouvez l'inspiration qui vous ressemble."
         />
-        {loading ? (
+        {loadingCategories ? (
           <Loader />
         ) : categories.length === 0 ? (
           <p className="text-center text-ink/60">Catégories bientôt disponibles.</p>
@@ -124,7 +136,7 @@ export default function Home() {
       </section>
 
       {/* ===== Promotions ===== */}
-      {!loading && promos.length > 0 && (
+      {!loadingPromos && promos.length > 0 && (
         <section className="bg-sand/60 py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading eyebrow="Offres" title="Promotions en cours" />
@@ -140,7 +152,7 @@ export default function Home() {
       {/* ===== Nouveautés ===== */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <SectionHeading eyebrow="Fraîchement arrivés" title="Nouveautés" />
-        {loading ? (
+        {loadingRecent ? (
           <Loader />
         ) : recent.length === 0 ? (
           <p className="text-center text-ink/60">Nos nouveautés arrivent bientôt.</p>
@@ -157,7 +169,7 @@ export default function Home() {
       <section className="bg-sand/60 py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading eyebrow="Les préférés" title="Produits populaires" />
-          {loading ? (
+          {loadingPopular ? (
             <Loader />
           ) : popular.length === 0 ? (
             <p className="text-center text-ink/60">Nos produits populaires arrivent bientôt.</p>

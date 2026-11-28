@@ -269,7 +269,7 @@ export default function ProductForm() {
           <section className="rounded-2xl border border-beige/40 bg-white p-6">
             <h2 className="mb-1 font-display text-lg font-semibold text-ink">Photos du produit</h2>
             <p className="mb-5 text-sm text-ink/50">
-              JPG, PNG ou WebP — 2 Mo max par image, jusqu'à 10 par envoi (répétez « Ajouter » pour plus).
+              JPG, PNG ou WebP — 8 Mo max par image, jusqu'à 10 par envoi (répétez « Ajouter » pour plus).
               Survolez une photo pour la définir principale, la réordonner ou la supprimer.
               La galerie de la fiche produit affiche toutes les photos dans cet ordre.
             </p>

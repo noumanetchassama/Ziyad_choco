@@ -93,7 +93,7 @@ Paramètres publics de la boutique (nom, logo, WhatsApp, coordonnées, réseaux,
 | DELETE | `/admin/products/{id}` | Suppression (+ fichiers images) |
 | PATCH | `/admin/products/{id}/publish` | `{is_published: bool}` (défaut : inverse) |
 | PATCH | `/admin/products/{id}/availability` | `{is_available: bool}` (défaut : inverse) |
-| POST | `/admin/products/{id}/images` | Upload multi-images (`multipart`, `images[]`, `set_primary`) — jpg/png/webp, 2 Mo max |
+| POST | `/admin/products/{id}/images` | Upload multi-images (`multipart`, `images[]`, `set_primary`) — jpg/png/webp, 8 Mo max |
 | DELETE | `/admin/products/{id}/images/{imageId}` | Supprime une image (la principale est réattribuée) |
 | PATCH | `/admin/products/{id}/images/{imageId}/primary` | Définit l'image principale |
 | PUT | `/admin/products/{id}/images/order` | `{order: [imageId, ...]}` réordonne |

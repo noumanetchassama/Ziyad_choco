@@ -27,7 +27,7 @@ Champs : nom, catégorie, prix FCFA, ancien prix (promo), description,
 couleur, taille, dimensions, référence, image(s).
 
 ### Images
-- Ajout multiple (JPG/PNG/WebP, 2 Mo max).
+- Ajout multiple (JPG/PNG/WebP, 8 Mo max).
 - Définir l'image principale (★), supprimer une image, les images sont
   envoyées à la création ou via « Envoyer maintenant ».
 
